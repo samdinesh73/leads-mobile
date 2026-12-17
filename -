@@ -1,0 +1,33 @@
+package expo.modules;
+
+import java.util.Arrays;
+import java.util.List;
+import expo.modules.core.interfaces.Package;
+import expo.modules.kotlin.modules.Module;
+import expo.modules.kotlin.ModulesProvider;
+
+public class ExpoModulesPackageList implements ModulesProvider {
+  private static class LazyHolder {
+    static final List<Package> packagesList = Arrays.<Package>asList(
+      new expo.modules.adapters.react.ReactAdapterPackage(),
+      new expo.modules.core.BasePackage(),
+      new expo.modules.systemui.SystemUIPackage()
+    );
+
+    static final List<Class<? extends Module>> modulesList = Arrays.<Class<? extends Module>>asList(
+            expo.modules.fetch.ExpoFetchModule.class,
+      expo.modules.splashscreen.SplashScreenModule.class,
+      expo.modules.systemui.SystemUIModule.class,
+      com.leads.calllog.LeadsCallLogModule.class
+    );
+  }
+
+  public static List<Package> getPackageList() {
+    return LazyHolder.packagesList;
+  }
+
+  @Override
+  public List<Class<? extends Module>> getModulesList() {
+    return LazyHolder.modulesList;
+  }
+}

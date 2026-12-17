@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["com.leads.calllog.LeadsCallLogModule"]
+  }
+}
