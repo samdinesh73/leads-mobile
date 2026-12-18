@@ -299,6 +299,12 @@ export async function syncDeviceCalls(calls: SyncDeviceCallPayload[]): Promise<{
   });
 }
 
+/**
+ * Upload a call recording audio file using XMLHttpRequest.
+ * Expo SDK 58 replaces global fetch with expo/fetch, whose FormData converter
+ * rejects React Native `{ uri, name, type }` parts with "Unsupported FormDataPart implementation".
+ * React Native's XMLHttpRequest delegates to RCTNetworking and streams local file:// URIs natively.
+ */
 export async function uploadCallRecording(
   callLogId: number,
   file: { uri: string; name: string; mimeType?: string }
@@ -315,22 +321,43 @@ export async function uploadCallRecording(
     type: file.mimeType || 'audio/mp4',
   } as unknown as Blob);
 
-  const res = await fetch(`${baseUrl}/leads/calls/${callLogId}/recording`, {
-    method: 'POST',
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-    body: formData,
-  });
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${baseUrl}/leads/calls/${callLogId}/recording`);
+    xhr.timeout = 120000;
 
-  if (!res.ok) {
-    let msg = `Recording upload failed (${res.status})`;
-    try {
-      const data = await res.json();
-      if (data?.error) msg = data.error;
-    } catch {
-      // ignore
+    if (token) {
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
     }
-    throw new Error(msg);
-  }
 
-  return res.json() as Promise<{ callLogId: number; recordingPath: string }>;
+    xhr.onload = () => {
+      let data: Record<string, unknown> = {};
+      try {
+        data = xhr.responseText ? (JSON.parse(xhr.responseText) as Record<string, unknown>) : {};
+      } catch {
+        data = {};
+      }
+
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(data as { callLogId: number; recordingPath: string });
+        return;
+      }
+
+      const msg =
+        (typeof data.error === 'string' && data.error) ||
+        (typeof data.message === 'string' && data.message) ||
+        `Recording upload failed (${xhr.status})`;
+      reject(new Error(msg));
+    };
+
+    xhr.onerror = () => {
+      reject(new Error('Network error while uploading recording.'));
+    };
+
+    xhr.ontimeout = () => {
+      reject(new Error('Recording upload timed out.'));
+    };
+
+    xhr.send(formData);
+  });
 }
