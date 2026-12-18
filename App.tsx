@@ -15,6 +15,7 @@ import {
   fetchLeads,
   fetchMe,
   getStoredToken,
+  logout,
   setStoredToken,
 } from './src/services/api';
 import type { Lead, LeadsKpis, User } from './src/types/crm';
@@ -114,6 +115,7 @@ function MainApp() {
   }
 
   async function handleLogout() {
+    await logout().catch(() => {});
     await setStoredToken(null);
     setUser(null);
     setLeads([]);
