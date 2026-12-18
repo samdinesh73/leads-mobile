@@ -1,4 +1,4 @@
-import { Linking, PermissionsAndroid, Platform } from 'react-native';
+import { Linking, type Permission, PermissionsAndroid, Platform } from 'react-native';
 
 export interface DeviceCallRecord {
   deviceCallId: string;
@@ -74,13 +74,13 @@ export function isNativeCallLogAvailable(): boolean {
 export async function requestCallPermissions(): Promise<boolean> {
   if (Platform.OS !== 'android') return false;
   try {
-    const perms = [
+    const perms: Permission[] = [
       PermissionsAndroid.PERMISSIONS.READ_CALL_LOG,
       PermissionsAndroid.PERMISSIONS.READ_PHONE_STATE,
       PermissionsAndroid.PERMISSIONS.CALL_PHONE,
     ];
     if (Number(Platform.Version) >= 33) {
-      perms.push('android.permission.READ_MEDIA_AUDIO' as never);
+      perms.push('android.permission.READ_MEDIA_AUDIO' as Permission);
     } else {
       perms.push(PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE);
     }
